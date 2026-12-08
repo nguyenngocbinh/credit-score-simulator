@@ -28,11 +28,13 @@
   function prepareRows(){
     const pdCol=$("pdColumn").value, badCol=$("badColumn").value, isPercent=document.querySelector('input[name="pdFormat"]:checked').value==="percent";
     const rows=state.sourceRows.map((r,i)=>{
-      const raw=Number(String(r[pdCol]??"").replace(/,/g,""));
+      const rawText=String(r[pdCol]??"").trim();
+      if(!rawText)throw new Error("Missing PD at data row "+(i+1)+".");
+      const raw=Number(rawText.replace(/,/g,""));
       const pd=isPercent?raw/100:raw;
       if(!Number.isFinite(pd)||pd<0||pd>1)throw new Error("Invalid PD at data row "+(i+1)+". Check the PD column and input format.");
       let bad=null;
-      if(badCol){bad=Number(r[badCol]);if(![0,1].includes(bad))throw new Error("Bad/default label must contain only 0 or 1. Invalid value at data row "+(i+1)+".");}
+      if(badCol){const badText=String(r[badCol]??"").trim();if(!badText)throw new Error("Missing bad/default label at data row "+(i+1)+".");bad=Number(badText);if(![0,1].includes(bad))throw new Error("Bad/default label must contain only 0 or 1. Invalid value at data row "+(i+1)+".");}
       return {...r,pd,bad};
     });
     state.hasBad=Boolean(badCol);state.badColumn=badCol;return rows;
@@ -60,8 +62,11 @@
       const bands=CreditDiagnostics.bandSummary(rows,edges,state.hasBad);
       makeTable("bandsTable",["Score band","Accounts","Population %","Min score","Max score",...(state.hasBad?["Bad count","Bad rate %"]:[])],bands.map(b=>[b.band,fmt(b.count),fmt(b.pct,2)+"%",fmt(b.min,1),fmt(b.max,1),...(state.hasBad?[fmt(b.badCount),b.badRate===null?"—":fmt(b.badRate,2)+"%"]:[])]));
       const scenarios=[{name:"Current",odds:config.baseOdds,pdo:config.pdo},{name:"Odds 49 / PDO 20",odds:49,pdo:20},{name:"Odds 32.33 / PDO 20",odds:32.33,pdo:20},{name:"Odds 120 / PDO 20",odds:120,pdo:20},{name:"Odds 49 / PDO 30",odds:49,pdo:30}];
-      const datasets=scenarios.map((sc,i)=>{const vals=rows.map(r=>CreditScoring.scoreFromPd(r.pd,{...config,baseOdds:sc.odds,pdo:sc.pdo}));const h=CreditDiagnostics.histogram(vals,30);return {label:sc.name,data:h.counts,borderColor:["#b6a9ff","#55c6d8","#e6a85b","#e47f9d","#83c995"][i],backgroundColor:"transparent",borderWidth:2,tension:.2,pointRadius:0};});
-      const labels=Array.from({length:30},(_,i)=>String(i+1));chart("compareChart","line",labels,datasets,{scales:{x:{title:{display:true,text:"Histogram bin (relative)",color:"#91a0b5"},ticks:{display:false},grid:{color:"#26364a"}},y:{title:{display:true,text:"Accounts",color:"#91a0b5"},beginAtZero:true,ticks:{color:"#91a0b5"},grid:{color:"#26364a"}}}});
+      const scenarioValues=scenarios.map(sc=>rows.map(r=>CreditScoring.scoreFromPd(r.pd,{...config,baseOdds:sc.odds,pdo:sc.pdo})));
+      const allScores=scenarioValues.flat(), minScore=Math.min(...allScores), maxScore=Math.max(...allScores), binCount=30, binWidth=(maxScore-minScore||1)/binCount;
+      const labels=Array.from({length:binCount},(_,i)=>fmt(minScore+binWidth*(i+.5),0));
+      const datasets=scenarioValues.map((vals,i)=>{const counts=Array(binCount).fill(0);vals.forEach(v=>counts[Math.min(binCount-1,Math.floor((v-minScore)/binWidth))]++);return {label:scenarios[i].name,data:counts,borderColor:["#b6a9ff","#55c6d8","#e6a85b","#e47f9d","#83c995"][i],backgroundColor:"transparent",borderWidth:2,tension:.2,pointRadius:0};});
+      chart("compareChart","line",labels,datasets,{scales:{x:{title:{display:true,text:"Credit score (shared bins)",color:"#91a0b5"},ticks:{color:"#91a0b5",maxTicksLimit:8},grid:{color:"#26364a"}},y:{title:{display:true,text:"Accounts",color:"#91a0b5"},beginAtZero:true,ticks:{color:"#91a0b5"},grid:{color:"#26364a"}}}});
       makeTable("scenarioTable",["Scenario","Base Odds","PDO","Reference PD"],scenarios.map(sc=>[sc.name,fmt(sc.odds,2)+":1",fmt(sc.pdo),pct(1/(1+sc.odds),2)]));
       const preview=rows.slice(0,100), keys=Object.keys(state.sourceRows[0]||{});
       makeTable("dataTable",[...keys,"score"],preview.map(r=>[...keys.map(k=>r[k]),fmt(r.score,+$("precision").value)]));
