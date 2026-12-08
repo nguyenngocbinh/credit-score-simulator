@@ -39,7 +39,7 @@ with st.sidebar:
         bad_options = ["— None —"] + raw.columns.tolist()
         bad_col_choice = st.selectbox("Bad/Default label column (optional)", bad_options)
         data = raw.copy()
-        data["pd_input"] = pd.to_numeric(data[pd_col], errors="coerce")
+        data["pd_input" = pd.to_numeric(data[pd_col], errors="coerce")
         if pd_format.startswith("Percent"):
             data["pd"] = data["pd_input"] / 100.0
         else:
@@ -59,6 +59,9 @@ with st.sidebar:
     if data["pd"].isna().any() or ((data["pd"] < 0) | (data["pd"] > 1)).any():
         st.error("PD column contains missing values or values outside [0, 1]. Check the selected column and format.")
         st.stop()
+    if bad_col and data[bad_col].isna().any():
+        st.error("Bad/default label column contains missing values. Clean the labels or choose another column.")
+        st.stop()
 
     st.header("2. Score scale parameters")
     base_score = st.slider("Base Score", min_value=300, max_value=1000, value=600, step=5)
@@ -66,6 +69,15 @@ with st.sidebar:
     pdo = st.slider("PDO", min_value=5, max_value=100, value=20, step=1)
     precision = st.selectbox("Displayed score decimals", [0, 1, 2], index=0)
     st.caption("Reference PD = 1 / (1 + Base Odds)")
+    st.header("3. Score band boundaries")
+    band_edges_text = st.text_input("Band edges (comma-separated)", "400,500,550,600,650,700,750,800")
+    try:
+        inner_edges = [float(x.strip()) for x in band_edges_text.split(",") if x.strip()]
+        if inner_edges != sorted(set(inner_edges)):
+            raise ValueError("Band boundaries must be unique and ascending.")
+    except ValueError as exc:
+        st.error(f"Invalid score band boundaries: {exc}")
+        st.stop()
 
 config = ScoreScalingConfig(base_score=base_score, base_odds=float(base_odds), pdo=float(pdo))
 data = data.copy()
@@ -102,7 +114,7 @@ with right:
     st.plotly_chart(fig_score, use_container_width=True)
 
 st.subheader("Score band distribution")
-band_edges = [-np.inf, 400, 500, 550, 600, 650, 700, 750, 800, np.inf]
+band_edges = [-np.inf, *inner_edges, np.inf]
 bands = score_band_summary(data, bad_col=bad_col, edges=band_edges)
 show_bands = bands.copy()
 show_bands["population_pct"] = show_bands["population_pct"].round(2)
