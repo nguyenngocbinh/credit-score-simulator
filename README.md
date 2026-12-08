@@ -106,3 +106,26 @@ requirements.txt
 - This is a score-scaling and distribution analysis tool, not a PD model-training or calibration engine.
 - The app does not infer whether class 1 is Bad; the user must confirm target semantics.
 - Score bands are configurable display bands and do not constitute approved underwriting cut-offs.
+
+
+## GitHub Pages (no Python server required)
+
+A static browser version is available in `web/`. It runs the score calculation and CSV analysis in the browser and can be hosted free with GitHub Pages.
+
+### Enable deployment
+
+1. Open **Settings → Pages** in this repository.
+2. Under **Build and deployment**, select **GitHub Actions** as the source.
+3. The workflow at `.github/workflows/deploy-pages.yml` deploys the `web/` folder whenever changes are pushed to `main`.
+4. Open the **Actions** tab and wait for **Deploy Credit Score Simulator to GitHub Pages** to complete.
+5. The expected site URL is:
+
+   `https://nguyenngocbinh.github.io/credit-score-simulator/`
+
+The first deployment may require enabling GitHub Pages in repository settings. Subsequent pushes to `web/` are deployed automatically.
+
+### Browser edition
+
+See [web/README.md](web/README.md) for CSV format, local preview, methodology, and privacy details.
+
+**Privacy:** The browser edition parses uploaded CSV files locally; it does not send the file contents to an application server. Nevertheless, this is a public website. Do not publish customer-identifiable or confidential banking data in the repository or use it contrary to your organization's data policies.
