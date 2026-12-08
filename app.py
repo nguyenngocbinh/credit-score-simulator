@@ -153,9 +153,9 @@ band_csv = bands.to_csv(index=False).encode("utf-8-sig")
 st.download_button("Download score band summary CSV", band_csv, file_name="score_band_summary.csv", mime="text/csv")
 
 with st.expander("Methodology and interpretation"):
-    st.latex(r"Odds_{Good/Bad} = \\frac{1-PD}{PD}")
-    st.latex(r"Factor = \\frac{PDO}{\\ln(2)}")
-    st.latex(r"Score = BaseScore + Factor \\times \\ln\\left(\\frac{Odds}{BaseOdds}\\right)")
+    st.latex(r"Odds_{Good/Bad} = \frac{1-PD}{PD}")
+    st.latex(r"Factor = \frac{PDO}{\ln(2)}")
+    st.latex(r"Score = BaseScore + Factor \times \ln\left(\frac{Odds}{BaseOdds}\right)")
     st.markdown(
         "- **Base Odds** anchors the reference PD at Base Score. Changing it shifts all scores when PDO is fixed.\n"
         "- **PDO** controls score distance for a doubling of Good/Bad odds. Increasing PDO widens the score distribution.\n"
