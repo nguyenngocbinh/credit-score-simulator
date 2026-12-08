@@ -13,8 +13,10 @@
     return {count:s.length,mean,median:quantile(s,.5),std:Math.sqrt(variance),p05:quantile(s,.05),p95:quantile(s,.95),min:s[0],max:s[s.length-1]};
   }
   function histogram(values, bins) {
-    const valid=values.filter(Number.isFinite), min=Math.min(...valid), max=Math.max(...valid);
+    const valid=values.filter(Number.isFinite);
     if (!valid.length) return {labels:[],counts:[]};
+    let min=Infinity,max=-Infinity;
+    valid.forEach(v=>{if(v<min)min=v;if(v>max)max=v;});
     const width=(max-min || 1)/bins, counts=Array(bins).fill(0);
     valid.forEach(v=>counts[Math.min(bins-1,Math.floor((v-min)/width))]++);
     return {labels:counts.map((_,i)=>min+width*(i+.5)),counts};
@@ -24,7 +26,9 @@
     for(let i=0;i<bounds.length-1;i++){
       const subset=rows.filter(r=>r.score>=bounds[i] && (i===bounds.length-2 ? r.score<=bounds[i+1] : r.score<bounds[i+1]));
       const bad=hasBad?subset.filter(r=>r.bad===1).length:0;
-      out.push({band:(Number.isFinite(bounds[i])?bounds[i]:"−∞")+" to "+(Number.isFinite(bounds[i+1])?bounds[i+1]:"+∞"),count:subset.length,pct:subset.length/Math.max(rows.length,1)*100,min:subset.length?Math.min(...subset.map(r=>r.score)):null,max:subset.length?Math.max(...subset.map(r=>r.score)):null,badCount:bad,badRate:hasBad&&subset.length?bad/subset.length*100:null});
+      let min=null,max=null;
+      subset.forEach(r=>{if(min===null||r.score<min)min=r.score;if(max===null||r.score>max)max=r.score;});
+      out.push({band:(Number.isFinite(bounds[i])?bounds[i]:"−∞")+" to "+(Number.isFinite(bounds[i+1])?bounds[i+1]:"+∞"),count:subset.length,pct:subset.length/Math.max(rows.length,1)*100,min,max,badCount:bad,badRate:hasBad&&subset.length?bad/subset.length*100:null});
     }
     return out;
   }
