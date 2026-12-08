@@ -39,3 +39,5 @@ PD is clipped to [0.000001, 0.999999] for numerical stability. This is a score-s
 ## Privacy
 
 CSV parsing and calculations happen in the user's browser. The file contents are not uploaded by this application. Do not use this public website to process confidential or customer-identifiable bank data unless your organization's policies explicitly permit it.
+
+Changes to files in `web/` on the `main` branch trigger the GitHub Pages deployment workflow automatically.
