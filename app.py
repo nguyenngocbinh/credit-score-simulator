@@ -39,7 +39,7 @@ with st.sidebar:
         bad_options = ["— None —"] + raw.columns.tolist()
         bad_col_choice = st.selectbox("Bad/Default label column (optional)", bad_options)
         data = raw.copy()
-        data["pd_input" = pd.to_numeric(data[pd_col], errors="coerce")
+        data["pd_input"] = pd.to_numeric(data[pd_col], errors="coerce")
         if pd_format.startswith("Percent"):
             data["pd"] = data["pd_input"] / 100.0
         else:
